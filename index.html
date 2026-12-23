@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新竹市消防局 到院前緊急輸血輔助與紀錄系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 遠端簽名專屬容器（醫師由 LINE 點開連結時顯示） -->
+  <div id="remote-sign-app" style="display:none;"></div>
+
+  <!-- 主系統容器 -->
+  <div id="main-app-shell">
+    <!-- 頂部功能列 -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">🩸</div>
+          <div class="brand-text">
+            <h1>新竹市消防局 到院前緊急輸血系統</h1>
+            <div class="brand-sub">
+              <span>O+ LPR E(-)c(-)｜冷鏈 2~10℃</span>
+              <span class="cloud-pill" id="cloud-status-pill"><span class="dot"></span> 尚未設定雲端</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions no-print">
+          <button type="button" class="btn btn-header" id="btn-header-sync-now">🔄 同案同步</button>
+          <button type="button" class="btn btn-header-accent" id="btn-export-all">📄 匯出全套 PDF</button>
+          <button type="button" class="btn btn-header" id="btn-upload-cloud">☁️ 上傳雲端歸檔</button>
+          <button type="button" class="btn btn-header" id="btn-reset-all">🗑 重設</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- 雲端上傳結果連結顯示區 -->
+      <div id="cloud-upload-result" class="mb-12"></div>
+
+      <!-- 共用案件與病患資訊列（一次填寫、全六份附表自動連動） -->
+      <section class="shared-bar" id="shared-bar">
+        <div class="shared-bar-head" id="shared-bar-head">
+          <div class="shared-bar-title">
+            <span>📌 案件與病患共用資訊（自動帶入附表 1～6）</span>
+            <div class="shared-summary-chips">
+              <span class="summary-chip" id="chip-case">案號：未填</span>
+              <span class="summary-chip" id="chip-patient">傷患：未填</span>
+              <span class="summary-chip" id="chip-hosp">供血醫院：未填</span>
+              <span class="summary-chip" id="chip-collab" style="display:none;"></span>
+            </div>
+          </div>
+          <span style="font-size:0.78rem;color:var(--slate-500);font-weight:700;" id="shared-toggle-label">▲ 收合</span>
+        </div>
+        <div class="shared-bar-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>救護紀錄表案號</label>
+              <input type="text" data-shared-field="caseNo" placeholder="例:13碼20261223000015002">
+            </div>
+            <div class="field">
+              <label>出勤 / 申請日期</label>
+              <input type="date" data-shared-field="date">
+            </div>
+            <div class="field">
+              <label>現場出勤分隊</label>
+              <select data-unit-select="dispatchUnit">
+                <option value="">請選擇分隊</option>
+                <option value="竹光分隊">竹光分隊</option>
+                <option value="三民分隊">三民分隊</option>
+                <option value="中山分隊">中山分隊</option>
+                <option value="光復分隊">光復分隊</option>
+                <option value="埔頂分隊">埔頂分隊</option>
+                <option value="金山分隊">金山分隊</option>
+                <option value="香山分隊">香山分隊</option>
+                <option value="明湖分隊">明湖分隊</option>
+                <option value="南寮分隊">南寮分隊</option>
+                <option value="朝山分隊">朝山分隊</option>
+                <option value="__OTHER__">其他（手動輸入）</option>
+              </select>
+              <input type="text" class="unit-other-input" data-unit-other="dispatchUnit" placeholder="請輸入其他出勤分隊/單位" style="display:none;margin-top:6px;">
+            </div>
+            <div class="field">
+              <label>領血單位 / 分隊</label>
+              <select data-unit-select="pickupUnit">
+                <option value="">請選擇單位</option>
+                <option value="竹光分隊">竹光分隊</option>
+                <option value="三民分隊">三民分隊</option>
+                <option value="中山分隊">中山分隊</option>
+                <option value="光復分隊">光復分隊</option>
+                <option value="埔頂分隊">埔頂分隊</option>
+                <option value="金山分隊">金山分隊</option>
+                <option value="香山分隊">香山分隊</option>
+                <option value="明湖分隊">明湖分隊</option>
+                <option value="南寮分隊">南寮分隊</option>
+                <option value="朝山分隊">朝山分隊</option>
+                <option value="__OTHER__">其他（手動輸入）</option>
+              </select>
+              <input type="text" class="unit-other-input" data-unit-other="pickupUnit" placeholder="請輸入其他領血單位" style="display:none;margin-top:6px;">
+            </div>
+            <div class="field">
+              <label>供血責任醫院</label>
+              <input type="text" list="hospital-datalist" data-shared-field="supplyHospital" placeholder="選擇或輸入供血醫院">
+            </div>
+            <div class="field">
+              <label>受血責任醫院（後送醫院）</label>
+              <input type="text" list="hospital-datalist" data-shared-field="receiveHospital" placeholder="優先送回供血醫院">
+            </div>
+            <div class="field">
+              <label>線上醫療指導醫師</label>
+              <input type="text" data-shared-field="medicalDirector" placeholder="醫師姓名">
+            </div>
+            <div class="field">
+              <label>隨車輸血 EMT-P</label>
+              <input type="text" data-shared-field="sceneEmtp" placeholder="輸血認證 EMT-P">
+            </div>
+            <div class="field">
+              <label>出勤領血人員（EMT）</label>
+              <input type="text" data-shared-field="pickupEmt" placeholder="領血 EMT 姓名">
+            </div>
+            <div class="field">
+              <label>傷患姓名</label>
+              <input type="text" data-shared-field="patientName" placeholder="傷患姓名（不詳可填無名氏）">
+            </div>
+            <div class="field">
+              <label>性別 / 年齡</label>
+              <div class="inline-pair">
+                <select data-shared-field="patientGender">
+                  <option value="">性別</option>
+                  <option value="男">男</option>
+                  <option value="女">女</option>
+                  <option value="無法判斷">無法判斷</option>
+                </select>
+                <input type="number" min="0" max="120" inputmode="numeric" data-shared-field="patientAge" placeholder="歲">
+              </div>
+            </div>
+            <div class="field">
+              <label>身分證字號</label>
+              <input type="text" data-shared-field="patientId" placeholder="例：O123456789">
+            </div>
+            <div class="field">
+              <label>出生年月日（附表3用）</label>
+              <input type="date" data-shared-field="patientBirthday">
+            </div>
+          </div>
+
+          <!-- 同案號雙軌協作同步列 -->
+          <div id="collab-sync-bar" class="collab-bar"></div>
+        </div>
+      </section>
+
+      <!-- 角色篩選 + 主分頁導覽列 -->
+      <nav class="nav-wrapper no-print" aria-label="功能分頁導覽">
+        <div class="role-filter-row">
+          <div class="role-pills">
+            <span class="role-label">角色快速檢視：</span>
+            <button type="button" class="role-pill active" data-role="all">全部顯示</button>
+            <button type="button" class="role-pill" data-role="pickup">🚑 領血人員（附表 6、1、2）</button>
+            <button type="button" class="role-pill" data-role="scene">🩸 現場輸血 EMT-P（附表 3、4、5）</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline protocol-quick-btn" id="btn-open-protocol" data-tab="protocol">
+            📋 流程總覽
+          </button>
+        </div>
+
+        <div class="tabs-scroll" role="tablist">
+          <button type="button" class="tab-btn tab-btn-guide active" data-tab="guide" data-tab-role="common" role="tab">
+            🧭 步驟指引
+          </button>
+          <button type="button" class="tab-btn" data-tab="form6" data-tab-role="pickup" role="tab">
+            附表6 領血單 <span class="badge badge-pickup">領血</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="form1" data-tab-role="pickup" role="tab">
+            附表1 器材 <span class="badge badge-pickup">領血</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="form2" data-tab-role="pickup" role="tab">
+            附表2 藥物 <span class="badge badge-pickup">領血</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="form3" data-tab-role="scene" role="tab">
+            附表3 同意書 <span class="badge badge-scene">現場</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="form4" data-tab-role="scene" role="tab">
+            附表4 治療紀錄 <span class="badge badge-scene">現場</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="form5" data-tab-role="scene" role="tab">
+            附表5 反應通知 <span class="badge badge-scene">現場</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- 各分頁面板 -->
+      <section class="tab-panel active" id="panel-guide"></section>
+      <section class="tab-panel" id="panel-protocol"></section>
+      <section class="tab-panel" id="panel-form1"></section>
+      <section class="tab-panel" id="panel-form2"></section>
+      <section class="tab-panel" id="panel-form3"></section>
+      <section class="tab-panel" id="panel-form4"></section>
+      <section class="tab-panel" id="panel-form5"></section>
+      <section class="tab-panel" id="panel-form6"></section>
+    </main>
+  </div>
+
+  <!-- 新竹市責任醫院快速提示清單 -->
+  <datalist id="hospital-datalist"></datalist>
+
+  <!-- 隱藏的 A4 PDF 繪製沙盒 -->
+  <div id="pdf-render-sandbox" aria-hidden="true"></div>
+
+  <!-- 電子簽名板 Modal -->
+  <div class="modal-backdrop" id="signature-modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="sig-modal-title">電子簽名</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="btn-sig-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="muted-text mb-12">請使用手指或觸控筆於下方簽名框內簽署，簽名將直接嵌入正式 PDF 檔案。</div>
+        <div class="sig-canvas-wrap">
+          <canvas id="signature-canvas"></canvas>
+          <div class="sig-guide-line"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-sig-clear">清除重寫</button>
+        <button type="button" class="btn btn-outline" id="btn-sig-cancel">取消</button>
+        <button type="button" class="btn btn-primary" id="btn-sig-confirm">✅ 確認並儲存簽名</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遠端簽名連結 Modal -->
+  <div class="modal-backdrop" id="remote-link-modal" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="remote-link-title">線上醫導遠端簽名連結</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="btn-close-remote-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info">
+          請複製下方專屬連結並透過 LINE 傳給線上醫療指導醫師；醫師於手機簽署送出後，本頁面將自動帶入簽名。
+        </div>
+        <div class="field mb-12">
+          <label>一次性遠端簽名網址</label>
+          <div class="input-with-btn">
+            <input type="text" id="remote-link-url" readonly>
+            <button type="button" class="btn btn-blue" id="btn-copy-remote-url">📋 複製連結</button>
+          </div>
+        </div>
+        <div class="alert alert-warning" id="remote-poll-status" style="margin-bottom:0;">
+          ⏳ 等待對方完成簽署中…
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-check-remote-now">🔄 立即重新檢查</button>
+        <button type="button" class="btn btn-primary" id="btn-close-remote-modal">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- 第三方純前端 PDF 產製套件（html2canvas + jsPDF） -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <!-- 系統模組 -->
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/signature-pad.js"></script>
+  <script src="js/workflow-guide.js"></script>
+  <script src="js/protocol-viewer.js"></script>
+  <script src="js/forms.js"></script>
+  <script src="js/pdf-generator.js"></script>
+  <script src="js/cloud-sync.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
